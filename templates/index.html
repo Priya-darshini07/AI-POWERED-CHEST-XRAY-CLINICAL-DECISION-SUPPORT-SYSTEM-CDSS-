@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chest X-Ray AI Analysis</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+<h2>AI Chest X-Ray Analysis</h2>
+
+
+
+  <form action="/predict" method="POST" enctype="multipart/form-data">
+
+    <label for="fileInput" class="upload-box">
+  Click or Drag & Drop X-ray Image
+  <input type="file" name="image" id="fileInput" accept="image/*" required hidden>
+</label>
+
+    <img id="preview">
+
+    <button type="submit">Analyze Image</button>
+
+  </form>
+
+  <div class="note">
+    Upload a chest X-ray image for AI-based diagnosis
+  </div>
+
+</div>
+
+<script>
+const fileInput = document.getElementById("fileInput");
+const fileName = document.getElementById("fileName");
+
+fileInput.addEventListener("change", function() {
+  if (this.files[0]) {
+    fileName.innerText = "Selected: " + this.files[0].name;
+  }
+});
+</script>
+
+</body>
+</html>

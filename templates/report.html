@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Generated Report</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+
+<div class="main-container">
+
+  <!-- LEFT SIDE -->
+  <div class="left-panel">
+
+    <h2>Generated X-Ray Report</h2>
+
+    <div class="panel">
+      <strong>Disease:</strong> {{ disease }} <br>
+      <strong>Confidence:</strong> {{ probability }} <br>
+      <strong>Severity:</strong> {{ severity }}
+    </div>
+
+    <div class="panel">
+      <h3>Recommendation</h3>
+      <p>{{ recommendation }}</p>
+    </div>
+
+    <div class="panel">
+      <h3>Possible Causes</h3>
+      <ul>
+        {% for c in causes %}
+          <li>{{ c }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Model Summary</h3>
+      <p>{{ report }}</p>
+    </div>
+
+    <a href="/" style="margin:20px; display:inline-block;">⬅ Analyze Another Image</a>
+
+  </div>
+
+  <!-- RIGHT SIDE -->
+  <div class="right-panel">
+
+    <!-- HEATMAP -->
+    <div class="panel">
+      <h3>Heatmap</h3>
+      <img src="{{ overlay_path }}" class="report-img">
+    </div>
+
+    <!-- CHAT -->
+    <div class="panel chat-panel">
+      <h3>Medical Assistant</h3>
+
+      <div id="chatBox" class="chat-box"></div>
+
+      <div class="chat-input-area">
+        <input type="text" id="userMessage" placeholder="Ask a question..." />
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+
+    <!-- PRESCRIPTION BUTTON -->
+    <div>
+      <button id="prescriptionBtn">Get Prescription</button>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- PRESCRIPTION PANEL -->
+<div id="prescriptionPanel">
+  <div id="prescriptionContent">
+    Click button to generate prescription...
+  </div>
+  <br>
+  <button onclick="closePanel()">Close</button>
+</div>
+
+<!-- SCRIPT -->
+<script>
+
+// ================= CHATBOT =================
+document.getElementById("sendBtn").addEventListener("click", async function () {
+
+  const input = document.getElementById("userMessage");
+  const chatBox = document.getElementById("chatBox");
+
+  const question = input.value.trim();
+  if (!question) return;
+
+  // Show user message
+  chatBox.innerHTML += `<div class="msg user">${question}</div>`;
+  input.value = "";
+
+  try {
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: question
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("Server error");
+    }
+
+    const data = await response.json();
+
+    chatBox.innerHTML += `<div class="msg bot">${data.response || "No response"}</div>`;
+
+  } catch (error) {
+    chatBox.innerHTML += `<div class="msg bot">⚠️ Chatbot error. Check server.</div>`;
+  }
+
+  chatBox.scrollTop = chatBox.scrollHeight;
+});
+
+
+// ================= PRESCRIPTION =================
+document.getElementById("prescriptionBtn").addEventListener("click", async function () {
+
+  const panel = document.getElementById("prescriptionPanel");
+  const content = document.getElementById("prescriptionContent");
+
+  panel.style.right = "0";
+  content.innerHTML = "Loading...";
+
+  try {
+    const response = await fetch("/prescription", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        disease: "{{ disease }}",
+        severity: "{{ severity }}"
+      })
+    });
+
+    const data = await response.json();
+
+    content.innerHTML = `
+      <div class="prescription-card">
+        <h2>Prescription</h2>
+
+        <h3>Medication</h3>
+        <ul>${(data.medication || []).map(m => `<li>${m}</li>`).join("")}</ul>
+
+        <h3>Care</h3>
+        <ul>${(data.care || []).map(c => `<li>${c}</li>`).join("")}</ul>
+
+        <h3>Treatment</h3>
+        <ul>${(data.treatment || []).map(t => `<li>${t}</li>`).join("")}</ul>
+      </div>
+    `;
+
+  } catch (error) {
+    content.innerHTML = "⚠️ Failed to load prescription.";
+  }
+});
+
+function closePanel() {
+  document.getElementById("prescriptionPanel").style.right = "-420px";
+}
+
+</script>
+
+</body>
+</html>

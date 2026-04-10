@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CDSS Chat Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-100">
+  <div class="max-w-4xl mx-auto py-6 px-4">
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+      <!-- Header -->
+      <div class="flex items-center gap-3 px-5 py-4 border-b">
+        <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">AI</div>
+        <div>
+          <h1 class="text-lg font-semibold">Clinical Assistant (Chest X-Ray CDSS)</h1>
+          <p class="text-xs text-gray-500">Evidence-based, supportive guidance. Not a substitute for clinical judgement.</p>
+        </div>
+      </div>
+
+      <!-- Context Banner -->
+      <div id="chat-context" class="px-5 py-3 text-sm bg-blue-50 border-b border-blue-100 text-blue-900">
+        <span class="font-medium">Context:</span>
+        <span id="chat-context-text">
+          This assistant uses model prediction, patient data (if provided), and general medical knowledge to support interpretation.
+        </span>
+      </div>
+
+      <!-- Messages -->
+      <div id="chat-messages" class="h-[60vh] overflow-y-auto px-4 py-4 space-y-4 bg-gray-50">
+        <!-- Welcome message -->
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs">AI</div>
+          <div class="bg-white border border-gray-200 rounded-lg px-3 py-2 max-w-[80%] shadow-sm">
+            <p class="text-sm text-gray-800">
+              I’m a clinical assistant for chest imaging. I can help explain the model output, suggest differentials, and outline next steps. What would you like to know about this case?
+            </p>
+            <p class="mt-2 text-xs text-gray-500">
+              Tip: Ask about severity interpretation, likely differentials, or reasonable next studies (e.g., CT, CBC, ABG).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="chat-loading" class="hidden px-5 py-2 text-sm text-gray-600 bg-white border-t">
+        <span class="inline-flex items-center gap-2">
+          <svg class="animate-spin h-4 w-4 text-blue-600" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          AI is analyzing…
+        </span>
+      </div>
+
+      <!-- Composer -->
+      <form id="chat-form" class="flex items-center gap-2 p-4 bg-white border-t" autocomplete="off">
+        <input type="hidden" name="label" id="ctx-label" value="{{ diagnosis.label if diagnosis else '' }}">
+        <input type="hidden" name="prob" id="ctx-prob" value="{{ ((diagnosis.prob * 100) | round(1)) if diagnosis else '' }}">
+        <input type="hidden" name="severity" id="ctx-severity" value="{{ severity if severity else '' }}">
+        <input type="hidden" name="recommendation" id="ctx-recommendation" value="{{ recommendation if recommendation else '' }}">
+        <input type="hidden" name="patient_age" id="ctx-age" value="{{ patient.age if patient and patient.age is defined else '' }}">
+        <input type="hidden" name="patient_sex" id="ctx-sex" value="{{ patient.sex if patient and patient.sex is defined else '' }}">
+        <input type="hidden" name="patient_history" id="ctx-history" value="{{ patient.history if patient and patient.history is defined else '' }}">
+        <input type="text" id="chat-input" name="question" class="flex-1 border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ask about severity, differentials, findings, next steps..." required />
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/chat.js"></script>
+</body>
+</html>
