@@ -6,6 +6,85 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
 
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    /* Additional styles to make heatmap BIG */
+    .report-img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .right-panel .panel:first-child img {
+      width: 100%;
+      max-height: 400px;  /* adjust as needed */
+      object-fit: contain;
+    }
+    /* Prescription panel (slide-out) */
+    #prescriptionPanel {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 400px;
+      height: 100%;
+      background: white;
+      box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+      transition: right 0.3s ease;
+      padding: 20px;
+      overflow-y: auto;
+      z-index: 1000;
+      font-family: Arial, sans-serif;
+    }
+    .prescription-card h2 {
+      color: #2c3e50;
+      border-bottom: 2px solid #3498db;
+      padding-bottom: 10px;
+    }
+    .prescription-card h3 {
+      margin-top: 20px;
+      color: #2980b9;
+    }
+    .prescription-card ul {
+      margin-left: 20px;
+    }
+    .prescription-card li {
+      margin: 8px 0;
+    }
+    .close-btn {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    /* Chat box styling (keep your existing) */
+    .chat-box {
+      height: 250px;
+      overflow-y: auto;
+      background: #f9f9f9;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .msg {
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      max-width: 80%;
+    }
+    .msg.user {
+      background: #007bff;
+      color: white;
+      margin-left: auto;
+      text-align: right;
+    }
+    .msg.bot {
+      background: #e9ecef;
+      color: #333;
+      margin-right: auto;
+    }
+  </style>
 </head>
 
 <body>
@@ -49,27 +128,25 @@
   <!-- RIGHT SIDE -->
   <div class="right-panel">
 
-    <!-- HEATMAP -->
+    <!-- HEATMAP (BIG) -->
     <div class="panel">
-      <h3>Heatmap</h3>
-      <img src="{{ overlay_path }}" class="report-img">
+      <h3>Heatmap (Grad-CAM)</h3>
+      <img src="{{ overlay_path }}" class="report-img" style="width:100%; max-width:500px; height:auto;">
     </div>
 
     <!-- CHAT -->
     <div class="panel chat-panel">
-      <h3>Medical Assistant</h3>
-
+      <h3>Medical Assistant (Ollama phi3:mini)</h3>
       <div id="chatBox" class="chat-box"></div>
-
       <div class="chat-input-area">
-        <input type="text" id="userMessage" placeholder="Ask a question..." />
-        <button id="sendBtn">Send</button>
+        <input type="text" id="userMessage" placeholder="Ask a question..." style="width:70%; padding:8px;" />
+        <button id="sendBtn" style="padding:8px 16px;">Send</button>
       </div>
     </div>
 
     <!-- PRESCRIPTION BUTTON -->
     <div>
-      <button id="prescriptionBtn">Get Prescription</button>
+      <button id="prescriptionBtn" style="background:#28a745; color:white; padding:10px 20px; border:none; border-radius:5px; cursor:pointer;">Get Prescription</button>
     </div>
 
   </div>
@@ -82,97 +159,96 @@
     Click button to generate prescription...
   </div>
   <br>
-  <button onclick="closePanel()">Close</button>
+  <button class="close-btn" onclick="closePanel()">Close</button>
 </div>
 
-<!-- SCRIPT -->
 <script>
+// Helper to escape HTML
+function escapeHtml(str) {
+  return str.replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
 
-// ================= CHATBOT =================
+// ================= CHATBOT (with disease context) =================
 document.getElementById("sendBtn").addEventListener("click", async function () {
-
   const input = document.getElementById("userMessage");
   const chatBox = document.getElementById("chatBox");
-
   const question = input.value.trim();
   if (!question) return;
 
   // Show user message
-  chatBox.innerHTML += `<div class="msg user">${question}</div>`;
+  chatBox.innerHTML += `<div class="msg user">${escapeHtml(question)}</div>`;
   input.value = "";
 
   try {
     const response = await fetch("/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: question
+        message: question,
+        disease: "{{ disease }}"   // send detected disease to backend
       })
     });
 
-    if (!response.ok) {
-      throw new Error("Server error");
-    }
+    if (!response.ok) throw new Error("Server error");
 
     const data = await response.json();
-
-    chatBox.innerHTML += `<div class="msg bot">${data.response || "No response"}</div>`;
-
+    chatBox.innerHTML += `<div class="msg bot">${escapeHtml(data.response || "No response")}</div>`;
   } catch (error) {
-    chatBox.innerHTML += `<div class="msg bot">⚠️ Chatbot error. Check server.</div>`;
+    console.error(error);
+    chatBox.innerHTML += `<div class="msg bot">⚠️ Chatbot error. Make sure Ollama is running.</div>`;
   }
-
   chatBox.scrollTop = chatBox.scrollHeight;
 });
 
-
 // ================= PRESCRIPTION =================
 document.getElementById("prescriptionBtn").addEventListener("click", async function () {
-
   const panel = document.getElementById("prescriptionPanel");
   const content = document.getElementById("prescriptionContent");
-
   panel.style.right = "0";
   content.innerHTML = "Loading...";
 
   try {
     const response = await fetch("/prescription", {
       method: "POST",
-      headers: {"Content-Type": "application/json"},
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         disease: "{{ disease }}",
         severity: "{{ severity }}"
       })
     });
 
+    if (!response.ok) throw new Error("Server error");
+
     const data = await response.json();
+    const medications = data.medications || [];
+    const care = data.care || [];
+    const treatment = data.treatment || [];
 
     content.innerHTML = `
       <div class="prescription-card">
-        <h2>Prescription</h2>
-
-        <h3>Medication</h3>
-        <ul>${(data.medication || []).map(m => `<li>${m}</li>`).join("")}</ul>
-
-        <h3>Care</h3>
-        <ul>${(data.care || []).map(c => `<li>${c}</li>`).join("")}</ul>
-
-        <h3>Treatment</h3>
-        <ul>${(data.treatment || []).map(t => `<li>${t}</li>`).join("")}</ul>
+        <h2>Prescription for {{ disease }}</h2>
+        <h3>💊 Medications</h3>
+        <ul>${medications.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>
+        <h3>🩺 Care Instructions</h3>
+        <ul>${care.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul>
+        <h3>⚕️ Treatment Plan</h3>
+        <ul>${treatment.map(t => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
       </div>
     `;
-
   } catch (error) {
-    content.innerHTML = "⚠️ Failed to load prescription.";
+    console.error(error);
+    content.innerHTML = "⚠️ Failed to load prescription. Check server.";
   }
 });
 
 function closePanel() {
   document.getElementById("prescriptionPanel").style.right = "-420px";
 }
-
 </script>
 
 </body>

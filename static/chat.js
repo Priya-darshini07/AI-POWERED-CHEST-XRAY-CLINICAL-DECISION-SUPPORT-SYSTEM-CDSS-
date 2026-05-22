@@ -4,12 +4,13 @@
   const messages = document.getElementById('chat-messages');
   const loading = document.getElementById('chat-loading');
 
-  // 🚨 Safety check (VERY IMPORTANT)
+  // Safety check
   if (!form || !input || !messages || !loading) {
     console.error("Chat UI elements not found. Check IDs in HTML.");
     return;
   }
 
+  // Helper to add a message bubble
   function addMessage(role, text) {
     const wrap = document.createElement('div');
     wrap.className = 'flex items-start gap-3 ' + (role === 'user' ? 'justify-end' : '');
@@ -53,24 +54,25 @@
     loading.classList.remove('hidden');
 
     try {
+      // Get disease name from global variable set in report.html
+      const disease = window.DISEASE_NAME || "unknown condition";
+
       const res = await fetch('/chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ message: question })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          message: question,
+          disease: disease     // <-- send disease context
+        })
       });
 
-      // 🚨 Check if response is OK
       if (!res.ok) {
         throw new Error("Server error: " + res.status);
       }
 
       const data = await res.json();
-
       loading.classList.add('hidden');
 
-      // 🚨 Handle missing response safely
       if (!data || !data.response) {
         addMessage('assistant', '⚠️ Empty response from server.');
       } else {
@@ -80,7 +82,7 @@
     } catch (err) {
       loading.classList.add('hidden');
       console.error(err);
-      addMessage('assistant', '⚠️ Error connecting to chatbot. Check server.');
+      addMessage('assistant', '⚠️ Error connecting to chatbot. Check if Ollama is running.');
     }
   }
 

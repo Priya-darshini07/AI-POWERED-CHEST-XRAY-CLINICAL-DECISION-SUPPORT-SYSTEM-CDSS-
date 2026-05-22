@@ -1,0 +1,97 @@
+# AI-Powered Chest X-ray CDSS – Calculations Overview
+
+## 1. Image Preprocessing
+
+* Grayscale Conversion → Convert image to 1 channel
+* Resize → 64 × 64 pixels
+* Normalization:
+  normalized_pixel = (pixel / 255 - 0.5) / 0.5
+
+
+
+## 2. Model Computation (CNN)
+
+### Feature Extraction
+
+* Conv1 → 32 feature maps (3×3 filter)
+
+* ReLU → Remove negative values
+
+* MaxPooling → 64×64 → 32×32
+
+* Conv2 → 64 feature maps
+
+* ReLU + MaxPooling → 32×32 → 16×16
+
+### Flattening
+
+* 64 × 16 × 16 = 16,384 features
+
+### Fully Connected Layers
+
+* FC1 → 128 neurons + ReLU
+* FC2 → 14 outputs (diseases)
+
+
+
+## 3. Probability Calculation
+
+Sigmoid Function:
+probability = 1 / (1 + e^(-output))
+
+* Converts output to range (0–1)
+
+### Prediction
+
+* Argmax → selects highest probability
+* Confidence = probability × 100
+
+
+## 4. Grad-CAM (Explainability)
+
+### Steps:
+
+* Backpropagation → compute gradients
+* Weight = mean(gradient)
+
+### CAM Calculation:
+
+CAM = Σ(weight × feature_map)
+
+* Apply ReLU
+* Resize to 64×64
+* Normalize between 0–1
+
+### Overlay:
+
+final_image = (0.6 × original) + (0.4 × heatmap)
+
+
+
+## 5. Severity Logic
+
+* < 30% → Low
+* 30–60% → Moderate
+* ≥ 60% → High
+
+
+
+## 6. Prescription Logic
+
+* High → CT scan, Blood test
+
+* Moderate → Follow-up X-ray
+
+* Low → Monitoring
+
+* Medicines & care → dictionary lookup
+
+
+
+## 7. Chatbot Logic
+
+* Disease name → sent to Ollama API
+* Prompt → JSON request
+* Response → parsed and displayed
+
+
